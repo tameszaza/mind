@@ -25,6 +25,7 @@ class Topic(db.Model):
     name = db.Column(db.String(200), nullable=False)
     group = db.Column(db.String(40), nullable=False, default="idea")
     val = db.Column(db.Integer, nullable=False, default=4)
+    color = db.Column(db.String(16), nullable=True)  # hex color like "#60a5fa"
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
     updated_at = db.Column(
         db.DateTime,
@@ -52,6 +53,7 @@ class Topic(db.Model):
         backref="target",
         cascade="all, delete-orphan",
     )
+
 
 
 class Article(db.Model):
@@ -228,6 +230,16 @@ Journaling area for:
 """,
 }
 
+GROUP_COLORS = {
+    "self": "#f97316",
+    "science": "#38bdf8",
+    "ai": "#a855f7",
+    "dev": "#22c55e",
+    "art": "#fb7185",
+    "play": "#eab308",
+    "growth": "#facc15",
+    "idea": "#60a5fa",
+}
 
 # -----------------------------
 # Helpers
@@ -255,8 +267,10 @@ def seed_defaults():
             name=t["name"],
             group=t["group"],
             val=t["val"],
+            color=GROUP_COLORS.get(t["group"], "#60a5fa"),
         )
         db.session.add(topic)
+
 
     db.session.commit()
 
@@ -301,6 +315,7 @@ def api_get_graph():
             "name": t.name,
             "group": t.group,
             "val": t.val,
+            "color": t.color,
         }
         for t in topics
     ]
@@ -315,6 +330,7 @@ def api_get_graph():
     ]
 
     return jsonify({"nodes": nodes, "links": links})
+
 
 
 @app.get("/api/article/<topic_id>")
@@ -358,6 +374,12 @@ def api_create_topic():
     group = (data.get("group") or "idea").strip() or "idea"
     parent_id = data.get("parent_id")
     val = data.get("val") or 4
+
+    # optional color from client
+    color = (data.get("color") or "").strip()
+    if not color:
+        color = GROUP_COLORS.get(group, "#60a5fa")
+
     requested_id = data.get("id")
     slug = slugify(requested_id or name)
 
@@ -367,7 +389,7 @@ def api_create_topic():
         slug = f"{base}_{counter}"
         counter += 1
 
-    topic = Topic(id=slug, name=name, group=group, val=val)
+    topic = Topic(id=slug, name=name, group=group, val=val, color=color)
     db.session.add(topic)
 
     created_relation = None
@@ -394,6 +416,7 @@ def api_create_topic():
             "name": topic.name,
             "group": topic.group,
             "val": topic.val,
+            "color": topic.color,
         }
     }
 
@@ -405,6 +428,65 @@ def api_create_topic():
         }
 
     return jsonify(response), 201
+
+@app.patch("/api/topic/<topic_id>")
+def api_update_topic(topic_id):
+    topic = Topic.query.get_or_404(topic_id)
+    data = request.get_json(silent=True) or {}
+
+    name = data.get("name")
+    group = data.get("group")
+    val = data.get("val")
+    color = data.get("color")
+
+    if name is not None:
+        topic.name = name.strip() or topic.name
+
+    if group is not None:
+        topic.group = group.strip() or topic.group
+
+    if val is not None:
+        try:
+            topic.val = int(val)
+        except (TypeError, ValueError):
+            pass
+
+    if color is not None:
+        color = color.strip()
+        if color:
+            topic.color = color
+
+    db.session.commit()
+
+    return jsonify(
+        {
+            "id": topic.id,
+            "name": topic.name,
+            "group": topic.group,
+            "val": topic.val,
+            "color": topic.color,
+        }
+    )
+
+
+@app.delete("/api/topic/<topic_id>")
+def api_delete_topic(topic_id):
+    topic = Topic.query.get_or_404(topic_id)
+
+    # Optional safety guard so you do not nuke the entire graph by accident
+    if topic.id == "core":
+        return jsonify({"error": "Cannot delete core topic"}), 400
+
+    db.session.delete(topic)
+    db.session.commit()
+    return jsonify({"status": "deleted", "topic_id": topic_id})
+
+@app.delete("/api/relation/<int:relation_id>")
+def api_delete_relation(relation_id):
+    relation = Relation.query.get_or_404(relation_id)
+    db.session.delete(relation)
+    db.session.commit()
+    return jsonify({"status": "deleted", "relation_id": relation_id})
 
 
 @app.post("/api/relation")
@@ -466,11 +548,13 @@ def api_export():
             "name": t.name,
             "group": t.group,
             "val": t.val,
+            "color": t.color,
             "created_at": t.created_at.isoformat(),
             "updated_at": (t.updated_at.isoformat() if t.updated_at else None),
         }
         for t in topics
     ]
+
 
     links = [
         {

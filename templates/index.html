@@ -684,6 +684,16 @@
         border-radius: 16px;
       }
     }
+    .meta-label input[type="color"] {
+      margin-left: 4px;
+      border: none;
+      padding: 0;
+      width: 18px;
+      height: 18px;
+      background: transparent;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 
@@ -739,11 +749,14 @@
           <div class="article-actions">
             <button id="btn-new-topic" class="btn btn-ghost btn-small btn-icon">New Topic</button>
             <button id="btn-link" class="btn btn-ghost btn-small btn-icon">Link Topic</button>
+            <button id="btn-delete-link" class="btn btn-ghost btn-small btn-icon">Delete Link</button>
             <button id="btn-edit" class="btn btn-primary btn-small btn-glow btn-icon" disabled>Edit</button>
             <button id="btn-save" class="btn btn-primary btn-small btn-icon" disabled>Save</button>
+            <button id="btn-delete-topic" class="btn btn-ghost btn-small btn-icon">Delete Topic</button>
             <button id="btn-export" class="btn btn-ghost btn-small btn-icon">Export JSON</button>
             <button id="btn-reset" class="btn btn-ghost btn-small btn-icon">Reset</button>
           </div>
+
         </div>
 
         <div class="article-meta-bar">
@@ -754,10 +767,15 @@
             <div class="meta-label">
               <strong>Storage</strong>: Server SQLite
             </div>
+            <div class="meta-label">
+              <strong>Color</strong>:
+              <input id="topic-color" type="color" value="#60a5fa" />
+            </div>
             <div id="related-labels" class="article-meta-related"></div>
           </div>
           <div id="save-status">Ready</div>
         </div>
+
 
         <div class="article-body">
           <div class="article-scroll">
@@ -814,6 +832,7 @@
       let orbitEnabled = true;
 
       const graphElem = document.getElementById("mind-graph");
+
       const articleTitleElem = document.getElementById("article-title");
       const articleViewElem = document.getElementById("article-view");
       const articleScrollElem = document.querySelector(".article-scroll");
@@ -821,6 +840,10 @@
       const saveStatusElem = document.getElementById("save-status");
       const modeLabelElem = document.getElementById("mode-label");
       const relatedLabelsElem = document.getElementById("related-labels");
+      const topicColorInput = document.getElementById("topic-color");
+
+      const editorWrapper = document.getElementById("editor-wrapper");
+      const editorContainer = document.getElementById("editor");
 
       const searchInput = document.getElementById("topic-search");
       const btnSearch = document.getElementById("btn-search");
@@ -828,13 +851,21 @@
       const btnOrbit = document.getElementById("btn-orbit");
       const btnNewTopic = document.getElementById("btn-new-topic");
       const btnLink = document.getElementById("btn-link");
+      const btnDeleteLink = document.getElementById("btn-delete-link");
       const btnEdit = document.getElementById("btn-edit");
       const btnSave = document.getElementById("btn-save");
+      const btnDeleteTopic = document.getElementById("btn-delete-topic");
       const btnExport = document.getElementById("btn-export");
       const btnReset = document.getElementById("btn-reset");
 
-      const editorWrapper = document.getElementById("editor-wrapper");
-      const editorContainer = document.getElementById("editor");
+      if (topicColorInput) {
+        topicColorInput.disabled = true;
+      }
+
+      if (topicColorInput) {
+        topicColorInput.disabled = true;
+      }
+
 
       const groupColors = {
         self: "#f97316",
@@ -880,11 +911,23 @@
         if (!node) {
           articleTitleElem.textContent = "Click a node to open the thought";
           activeTopicIdElem.textContent = "Topic: none";
+          if (topicColorInput) {
+            topicColorInput.disabled = true;
+          }
           return;
         }
+
         articleTitleElem.textContent = node.name;
         activeTopicIdElem.textContent = "Topic: " + node.id;
+
+        if (topicColorInput) {
+          const defaultColor = groupColors[node.group] || "#60a5fa";
+          topicColorInput.disabled = false;
+          topicColorInput.value =
+            node.color && /^#/.test(node.color) ? node.color : defaultColor;
+        }
       }
+
 
       function scrollArticleTop() {
         if (!articleScrollElem) return;
@@ -1064,6 +1107,42 @@
             setSaveStatus("Save failed", true);
           });
       }
+      if (topicColorInput) {
+        topicColorInput.addEventListener("input", function () {
+          if (!activeTopicId) return;
+          const newColor = topicColorInput.value;
+          const node = getNodeById(activeTopicId);
+          if (!node) return;
+
+          node.color = newColor;
+          if (Graph) {
+            Graph.refresh();
+          }
+          setSaveStatus("Saving color...", true);
+
+          fetchJSON("/api/topic/" + encodeURIComponent(activeTopicId), {
+            method: "PATCH",
+            body: JSON.stringify({ color: newColor })
+          })
+            .then(function (res) {
+              const updated = getNodeById(res.id);
+              if (updated) {
+                updated.name = res.name;
+                updated.group = res.group;
+                updated.val = res.val;
+                updated.color = res.color;
+              }
+              if (Graph) {
+                Graph.refresh();
+              }
+              setSaveStatus("Color saved", false);
+            })
+            .catch(function (err) {
+              console.error(err);
+              setSaveStatus("Color save failed", true);
+            });
+        });
+      }
 
       function initGraph() {
         Graph = new ForceGraph3D(graphElem, { controlType: "orbit" })
@@ -1079,12 +1158,13 @@
           .linkDirectionalParticleWidth(1.1)
           .linkDirectionalParticleColor(function () { return "#38bdf8"; })
           .nodeColor(function (node) {
-            const base = groupColors[node.group] || "#60a5fa";
+            const baseColor = node.color || groupColors[node.group] || "#60a5fa";
             if (node.id === activeTopicId) {
               return "#f97316";
             }
-            return base;
+            return baseColor;
           })
+
           .onNodeClick(function (node) {
             openTopic(node.id);
             focusNodeCamera(node);
@@ -1157,6 +1237,132 @@
       btnEdit.addEventListener("click", function () {
         enterEditMode();
       });
+      btnDeleteLink.addEventListener("click", function () {
+        if (!activeTopicId) {
+          alert("Select a topic first.");
+          return;
+        }
+
+        const node = getNodeById(activeTopicId);
+        if (!node) return;
+
+        const query = window.prompt(
+          'Delete relation from "' + node.name + '" to which topic? Enter name or id'
+        );
+        if (!query) return;
+
+        const q = query.trim().toLowerCase();
+        if (!q) return;
+
+        let targetNode = mindmapData.nodes.find(function (n) {
+          return n.name.toLowerCase() === q || n.id.toLowerCase() === q;
+        });
+
+        if (!targetNode) {
+          targetNode = mindmapData.nodes.find(function (n) {
+            return n.name.toLowerCase().includes(q) || n.id.toLowerCase().includes(q);
+          });
+        }
+
+        if (!targetNode) {
+          alert("No matching topic found.");
+          return;
+        }
+
+        const rel = mindmapData.links.find(function (l) {
+          return (
+            (l.source === activeTopicId && l.target === targetNode.id) ||
+            (l.target === activeTopicId && l.source === targetNode.id)
+          );
+        });
+
+        if (!rel) {
+          alert("No relation exists between these topics.");
+          return;
+        }
+
+        if (!window.confirm(
+          'Delete relation between "' + node.name + '" and "' + targetNode.name + '"?'
+        )) {
+          return;
+        }
+
+        setSaveStatus("Deleting relation...", true);
+
+        fetchJSON("/api/relation/" + encodeURIComponent(rel.id), {
+          method: "DELETE"
+        })
+          .then(function () {
+            mindmapData.links = mindmapData.links.filter(function (l) {
+              return l.id !== rel.id;
+            });
+            if (Graph) {
+              Graph.graphData(mindmapData);
+            }
+            updateRelationsUI();
+            setSaveStatus("Relation deleted", false);
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to delete relation: " + err.message);
+            setSaveStatus("Delete failed", true);
+          });
+      });
+
+      btnDeleteTopic.addEventListener("click", function () {
+        if (!activeTopicId) {
+          alert("Select a topic first.");
+          return;
+        }
+
+        const node = getNodeById(activeTopicId);
+        if (!node) return;
+
+        if (!window.confirm(
+          'Delete topic "' + node.name + '" and all its relations and article?'
+        )) {
+          return;
+        }
+
+        setSaveStatus("Deleting topic...", true);
+
+        fetchJSON("/api/topic/" + encodeURIComponent(activeTopicId), {
+          method: "DELETE"
+        })
+          .then(function (res) {
+            if (res.error) {
+              alert(res.error);
+              setSaveStatus("Delete blocked", true);
+              return;
+            }
+
+            mindmapData.nodes = mindmapData.nodes.filter(function (n) {
+              return n.id !== activeTopicId;
+            });
+            mindmapData.links = mindmapData.links.filter(function (l) {
+              return l.source !== activeTopicId && l.target !== activeTopicId;
+            });
+            delete articles[activeTopicId];
+
+            if (Graph) {
+              Graph.graphData(mindmapData);
+            }
+
+            activeTopicId = null;
+            articleViewElem.innerHTML =
+              '<div class="empty-state"><p>Topic deleted.</p><p>Select another node or create a new one.</p></div>';
+            updateActiveTopicUI();
+            updateRelationsUI();
+            exitEditMode();
+            setSaveStatus("Deleted", false);
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to delete topic: " + err.message);
+            setSaveStatus("Delete failed", true);
+          });
+      });
+
 
       btnSave.addEventListener("click", function () {
         saveCurrentArticle();
@@ -1380,6 +1586,7 @@
           });
       })();
     })();
+    
   </script>
 </body>
 </html>
