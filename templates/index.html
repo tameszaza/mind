@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tames Mind Cosmos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Toast UI Editor styles -->
+  <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" />
+  <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/theme/toastui-editor-dark.min.css" />
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-main: radial-gradient(circle at top left, #1d4ed8 0, #020617 40%, #000000 100%);
+      --glass-bg: rgba(15, 23, 42, 0.8);
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.3);
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --border-subtle: rgba(148, 163, 184, 0.3);
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.9);
+      --radius-xl: 22px;
+      --transition-fast: 150ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background: var(--bg-main);
+      background-attachment: fixed;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(96, 165, 250, 0.14) 0, transparent 40%),
+        radial-gradient(circle at 80% 0%, rgba(45, 212, 191, 0.16) 0, transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(244, 114, 182, 0.12) 0, transparent 55%);
+      opacity: 0.75;
+      mix-blend-mode: screen;
+      z-index: -1;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 14px 18px;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: linear-gradient(120deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(18px);
+    }
+
+    .top-bar-title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .top-bar-title h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f9fafb;
+    }
+
+    .top-bar-title span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: radial-gradient(circle at top left, rgba(248, 250, 252, 0.18), rgba(15, 23, 42, 0.8));
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.9);
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2.3fr);
+      gap: 14px;
+      height: calc(100vh - 80px);
+    }
+
+    .left-panel,
+    .right-panel {
+      background: var(--glass-bg);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(22px);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.85);
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.85));
+      z-index: 2;
+    }
+
+    .panel-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #f9fafb;
+    }
+
+    .panel-title span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .panel-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .text-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .graph-toolbar {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(30, 64, 175, 0.8);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.8);
+      z-index: 2;
+    }
+
+    .graph-toolbar input {
+      flex: 1;
+      min-width: 80px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+    }
+
+    .graph-toolbar input::placeholder {
+      color: rgba(148, 163, 184, 0.7);
+    }
+
+    .graph-toolbar input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: linear-gradient(to bottom right, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.92));
+      color: var(--text-main);
+      padding: 6px 11px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      background: linear-gradient(to bottom right, rgba(248, 113, 113, 0.18), rgba(249, 115, 22, 0.15));
+      color: #fed7aa;
+      box-shadow: 0 10px 25px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-glow {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-glow::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(251, 191, 36, 0.3), transparent 60%);
+      opacity: 0;
+      transition: opacity var(--transition-fast);
+    }
+
+    .btn-glow:hover::before {
+      opacity: 1;
+    }
+
+    .btn-ghost {
+      border-color: rgba(75, 85, 99, 0.9);
+      background: rgba(15, 23, 42, 0.96);
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(148, 163, 184, 0.8);
+      color: #e5e7eb;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.8);
+      transform: translateY(-1px);
+    }
+
+    .btn-icon {
+      padding-left: 9px;
+      padding-right: 10px;
+    }
+
+    .btn-small {
+      padding: 5px 10px;
+      font-size: 10px;
+    }
+
+    .btn[disabled] {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn:not([disabled]):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.9);
+      border-color: rgba(148, 163, 184, 0.9);
+    }
+
+    .btn-primary:not([disabled]):hover {
+      background: linear-gradient(to bottom right, rgba(248, 250, 252, 0.1), rgba(249, 115, 22, 0.3));
+      border-color: #fed7aa;
+      box-shadow: 0 18px 40px rgba(249, 115, 22, 0.55);
+    }
+
+    .badge-soft {
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      color: rgba(125, 211, 252, 0.9);
+    }
+
+    .badge-soft strong {
+      color: #f9fafb;
+      font-weight: 600;
+    }
+
+    #mind-graph {
+      flex: 1;
+      position: relative;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .article-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.9));
+    }
+
+    .article-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    #article-title {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f9fafb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .article-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .article-subtitle span {
+      white-space: nowrap;
+    }
+
+    .article-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .article-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px 6px;
+      border-bottom: 1px solid rgba(30, 64, 175, 0.75);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.88));
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .article-meta-left {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .meta-label {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 10px;
+    }
+
+    .meta-label strong {
+      color: #e5e7eb;
+      font-weight: 600;
+    }
+
+    #save-status {
+      font-size: 10px;
+      color: rgba(129, 230, 217, 0.95);
+    }
+
+    .article-meta-related {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .meta-rel {
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(129, 140, 248, 0.9);
+      background: rgba(15, 23, 42, 0.95);
+      font-size: 10px;
+      color: #e5e7eb;
+      cursor: pointer;
+    }
+
+    .meta-rel:hover {
+      background: rgba(79, 70, 229, 0.7);
+    }
+
+    .article-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .article-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px 14px;
+      scroll-behavior: smooth;
+    }
+
+    .article-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .article-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .article-scroll::-webkit-scrollbar-thumb {
+      background: rgba(55, 65, 81, 0.9);
+      border-radius: 999px;
+    }
+
+    .article-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(75, 85, 99, 0.95);
+    }
+
+    .article-view {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 18px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at top left, rgba(251, 191, 36, 0.08), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(96, 165, 250, 0.12), transparent 60%),
+        rgba(15, 23, 42, 0.98);
+      border: 1px solid rgba(55, 65, 81, 0.95);
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.85);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-main);
+    }
+
+    .article-view h1,
+    .article-view h2,
+    .article-view h3,
+    .article-view h4 {
+      margin-top: 10px;
+      margin-bottom: 7px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f9fafb;
+    }
+
+    .article-view h1 {
+      font-size: 20px;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.9);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .article-view h2 {
+      font-size: 17px;
+      border-left: 3px solid var(--accent);
+      padding-left: 8px;
+    }
+
+    .article-view h3 {
+      font-size: 15px;
+      color: #e5e7eb;
+    }
+
+    .article-view p {
+      margin-top: 6px;
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .article-view strong {
+      color: #fef3c7;
+    }
+
+    .article-view em {
+      color: #bfdbfe;
+    }
+
+    .article-view a {
+      color: #38bdf8;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.4);
+    }
+
+    .article-view a:hover {
+      border-bottom-color: rgba(56, 189, 248, 0.9);
+    }
+
+    .article-view ul,
+    .article-view ol {
+      padding-left: 18px;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
+
+    .article-view li {
+      margin-bottom: 3px;
+    }
+
+    .article-view code {
+      font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 8px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      padding: 1px 6px;
+      color: #d1fae5;
+    }
+
+    .article-view pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      overflow-x: auto;
+    }
+
+    .article-view pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #e5e7eb;
+      font-size: 12px;
+    }
+
+    .article-view blockquote {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-left: 3px solid rgba(129, 140, 248, 0.95);
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 0 10px 10px 0;
+      color: rgba(226, 232, 240, 0.95);
+      font-style: italic;
+    }
+
+    .article-view hr {
+      border: none;
+      border-top: 1px solid rgba(51, 65, 85, 0.9);
+      margin: 10px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 6px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .empty-state strong {
+      color: #e5e7eb;
+    }
+
+    .editor-wrapper {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      padding: 10px 14px 12px;
+      border-top: 1px solid rgba(30, 64, 175, 0.85);
+      background: radial-gradient(circle at top left, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.96));
+    }
+
+    #editor {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.9);
+    }
+
+    .editor-hint {
+      margin-bottom: 7px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .editor-hint strong {
+      color: #e5e7eb;
+    }
+
+    @media (max-width: 1100px) {
+      .main-layout {
+        grid-template-columns: 1.2fr 1.1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        padding: 10px;
+      }
+      .main-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr);
+        height: calc(100vh - 70px);
+      }
+      .left-panel,
+      .right-panel {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+      .top-bar-right {
+        align-self: stretch;
+        justify-content: space-between;
+      }
+      .article-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .article-actions {
+        justify-content: flex-start;
+      }
+      .graph-toolbar {
+        flex-wrap: wrap;
+        border-radius: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-bar-title">
+        <h1>Tames Mind Cosmos</h1>
+        <span>Interactive 3D map of ideas, projects, and obsessions</span>
+      </div>
+      <div class="top-bar-right">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>Autosave: Server</span>
+        </div>
+        <span>Drag to rotate · Scroll to zoom · Right click to pan</span>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <!-- Left: 3D mind map -->
+      <section class="left-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Mind Graph</h2>
+            <span>3D force layout with relational thoughts</span>
+          </div>
+          <div class="panel-controls">
+            <span class="badge-soft"><strong>View</strong>: Orbit · Auto Rotate</span>
+          </div>
+        </div>
+
+        <div id="mind-graph"></div>
+
+        <div class="graph-toolbar">
+          <input id="topic-search" type="text" placeholder="Search topic: physics, AI, Lumineth, Minecraft..." />
+          <button id="btn-search" class="btn btn-ghost btn-small btn-icon">Find</button>
+          <button id="btn-random" class="btn btn-ghost btn-small btn-icon">Random</button>
+          <button id="btn-orbit" class="btn btn-ghost btn-small btn-icon">Pause Orbit</button>
+        </div>
+      </section>
+
+      <!-- Right: Article and editor -->
+      <section class="right-panel">
+        <div class="article-header">
+          <div class="article-header-left">
+            <h2 id="article-title">Click a node to open the thought</h2>
+            <div class="article-subtitle">
+              <span>Each node is a cluster of how you think.</span>
+              <span id="active-topic-id" class="text-badge">Topic: none</span>
+            </div>
+          </div>
+          <div class="article-actions">
+            <button id="btn-new-topic" class="btn btn-ghost btn-small btn-icon">New Topic</button>
+            <button id="btn-link" class="btn btn-ghost btn-small btn-icon">Link Topic</button>
+            <button id="btn-edit" class="btn btn-primary btn-small btn-glow btn-icon" disabled>Edit</button>
+            <button id="btn-save" class="btn btn-primary btn-small btn-icon" disabled>Save</button>
+            <button id="btn-export" class="btn btn-ghost btn-small btn-icon">Export JSON</button>
+            <button id="btn-reset" class="btn btn-ghost btn-small btn-icon">Reset</button>
+          </div>
+        </div>
+
+        <div class="article-meta-bar">
+          <div class="article-meta-left">
+            <div class="meta-label">
+              <strong>Mode</strong>: <span id="mode-label">Read only</span>
+            </div>
+            <div class="meta-label">
+              <strong>Storage</strong>: Server SQLite
+            </div>
+            <div id="related-labels" class="article-meta-related"></div>
+          </div>
+          <div id="save-status">Ready</div>
+        </div>
+
+        <div class="article-body">
+          <div class="article-scroll">
+            <div id="article-view" class="article-view">
+              <div class="empty-state">
+                <p><strong>Welcome to your head on a server.</strong></p>
+                <p>Spin the 3D graph on the left and click any glowing node.</p>
+                <p>Every change is saved persistently on the backend database.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="editor-wrapper" class="editor-wrapper">
+            <div class="editor-hint">
+              <span><strong>Editor</strong>: visual markdown, live preview, keyboard shortcuts.</span>
+              <span>Content is stored as markdown on the server and rendered above.</span>
+            </div>
+            <div id="editor"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 3D force graph -->
+  <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.79.0/dist/3d-force-graph.min.js"></script>
+  <!-- Markdown parser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/16.3.0/lib/marked.umd.js"></script>
+  <!-- Toast UI visual markdown editor -->
+  <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
+
+  <script>
+    (function () {
+      const API_BASE = "";
+
+      async function fetchJSON(endpoint, options) {
+        const res = await fetch(API_BASE + endpoint, Object.assign({
+          headers: { "Content-Type": "application/json" }
+        }, options || {}));
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error("HTTP " + res.status + " " + text);
+        }
+        return res.json();
+      }
+
+      let mindmapData = { nodes: [], links: [] };
+      let articles = {};
+      let Graph = null;
+      let activeTopicId = null;
+      let editor = null;
+      let inEditMode = false;
+      let orbitEnabled = true;
+
+      const graphElem = document.getElementById("mind-graph");
+      const articleTitleElem = document.getElementById("article-title");
+      const articleViewElem = document.getElementById("article-view");
+      const articleScrollElem = document.querySelector(".article-scroll");
+      const activeTopicIdElem = document.getElementById("active-topic-id");
+      const saveStatusElem = document.getElementById("save-status");
+      const modeLabelElem = document.getElementById("mode-label");
+      const relatedLabelsElem = document.getElementById("related-labels");
+
+      const searchInput = document.getElementById("topic-search");
+      const btnSearch = document.getElementById("btn-search");
+      const btnRandom = document.getElementById("btn-random");
+      const btnOrbit = document.getElementById("btn-orbit");
+      const btnNewTopic = document.getElementById("btn-new-topic");
+      const btnLink = document.getElementById("btn-link");
+      const btnEdit = document.getElementById("btn-edit");
+      const btnSave = document.getElementById("btn-save");
+      const btnExport = document.getElementById("btn-export");
+      const btnReset = document.getElementById("btn-reset");
+
+      const editorWrapper = document.getElementById("editor-wrapper");
+      const editorContainer = document.getElementById("editor");
+
+      const groupColors = {
+        self: "#f97316",
+        science: "#38bdf8",
+        ai: "#a855f7",
+        dev: "#22c55e",
+        art: "#fb7185",
+        play: "#eab308",
+        growth: "#facc15",
+        idea: "#60a5fa"
+      };
+
+      function setSaveStatus(text, isDirty) {
+        saveStatusElem.textContent = text;
+        if (isDirty) {
+          saveStatusElem.style.color = "rgba(248, 250, 252, 0.9)";
+        } else {
+          saveStatusElem.style.color = "rgba(125, 211, 252, 0.95)";
+        }
+      }
+
+      function renderMarkdown(markdown) {
+        if (window.marked && typeof window.marked.parse === "function") {
+          articleViewElem.innerHTML = window.marked.parse(markdown);
+        } else if (window.marked && typeof window.marked.marked === "function") {
+          articleViewElem.innerHTML = window.marked.marked(markdown);
+        } else {
+          articleViewElem.textContent = markdown;
+        }
+      }
+
+      function getNodeById(id) {
+        return mindmapData.nodes.find(function (n) { return n.id === id; }) || null;
+      }
+
+      function refreshGraphColors() {
+        if (!Graph) return;
+        Graph.refresh();
+      }
+
+      function updateActiveTopicUI() {
+        const node = activeTopicId ? getNodeById(activeTopicId) : null;
+        if (!node) {
+          articleTitleElem.textContent = "Click a node to open the thought";
+          activeTopicIdElem.textContent = "Topic: none";
+          return;
+        }
+        articleTitleElem.textContent = node.name;
+        activeTopicIdElem.textContent = "Topic: " + node.id;
+      }
+
+      function scrollArticleTop() {
+        if (!articleScrollElem) return;
+        articleScrollElem.scrollTop = 0;
+      }
+
+      function getRelationsForTopic(topicId) {
+        if (!mindmapData.links || !mindmapData.links.length) return [];
+        return mindmapData.links.filter(function (link) {
+          return link.source === topicId || link.target === topicId;
+        });
+      }
+
+      function updateRelationsUI() {
+        relatedLabelsElem.innerHTML = "";
+        if (!activeTopicId) return;
+
+        const edges = getRelationsForTopic(activeTopicId);
+        if (!edges.length) {
+          const span = document.createElement("span");
+          span.textContent = "Relations: none yet";
+          span.style.opacity = "0.7";
+          relatedLabelsElem.appendChild(span);
+          return;
+        }
+
+        const label = document.createElement("span");
+        label.textContent = "Relations:";
+        label.style.marginRight = "4px";
+        relatedLabelsElem.appendChild(label);
+
+        edges.forEach(function (edge) {
+          const otherId = edge.source === activeTopicId ? edge.target : edge.source;
+          const node = getNodeById(otherId);
+          if (!node) return;
+
+          const badge = document.createElement("span");
+          badge.className = "meta-rel";
+          badge.textContent = node.name;
+          badge.title = "Jump to " + node.id;
+          badge.addEventListener("click", function () {
+            openTopic(node.id);
+            focusNodeCamera(node);
+          });
+          relatedLabelsElem.appendChild(badge);
+        });
+      }
+
+      function focusNodeCamera(node) {
+        if (!Graph || !node) return;
+
+        const distance = 180;
+        const dx = node.x || 1;
+        const dy = node.y || 1;
+        const dz = node.z || 1;
+        const length = Math.hypot(dx, dy, dz) || 1;
+        const distRatio = 1 + distance / length;
+
+        Graph.cameraPosition(
+          {
+            x: dx * distRatio,
+            y: dy * distRatio,
+            z: dz * distRatio
+          },
+          node,
+          1200
+        );
+      }
+
+      function initEditor() {
+        if (editor) return;
+        const EditorConstructor = toastui && toastui.Editor;
+        if (!EditorConstructor) {
+          console.error("Toast UI Editor not loaded");
+          return;
+        }
+
+        editor = new EditorConstructor({
+          el: editorContainer,
+          height: "420px",
+          initialEditType: "markdown",
+          previewStyle: "vertical",
+          theme: "dark",
+          usageStatistics: false
+        });
+
+        editor.on("change", function () {
+          if (!inEditMode) return;
+          setSaveStatus("Unsaved changes", true);
+        });
+      }
+
+      function enterEditMode() {
+        if (!activeTopicId) {
+          alert("Click a node in the 3D graph first.");
+          return;
+        }
+        initEditor();
+        if (!editor) return;
+
+        const markdown = articles[activeTopicId] || "";
+        editor.setMarkdown(markdown);
+
+        inEditMode = true;
+        editorWrapper.style.display = "flex";
+        btnSave.disabled = false;
+        btnEdit.disabled = true;
+        modeLabelElem.textContent = "Editing";
+      }
+
+      function exitEditMode() {
+        inEditMode = false;
+        editorWrapper.style.display = "none";
+        btnSave.disabled = true;
+        btnEdit.disabled = !activeTopicId;
+        modeLabelElem.textContent = "Read only";
+      }
+
+      function openTopic(topicId) {
+        activeTopicId = topicId;
+        const node = getNodeById(topicId);
+        updateActiveTopicUI();
+        updateRelationsUI();
+        btnEdit.disabled = false;
+        btnSave.disabled = true;
+        modeLabelElem.textContent = inEditMode ? "Editing" : "Read only";
+        scrollArticleTop();
+
+        const cached = articles[topicId];
+        if (typeof cached === "string") {
+          renderMarkdown(cached);
+          setSaveStatus("Loaded from cache", false);
+          if (editor && inEditMode) editor.setMarkdown(cached);
+          refreshGraphColors();
+          return;
+        }
+
+        setSaveStatus("Loading article...", true);
+
+        fetchJSON("/api/article/" + encodeURIComponent(topicId))
+          .then(function (res) {
+            const markdown = res.markdown || "";
+            articles[topicId] = markdown;
+            renderMarkdown(markdown);
+            setSaveStatus("Loaded from server", false);
+            if (editor && inEditMode) editor.setMarkdown(markdown);
+          })
+          .catch(function (err) {
+            console.error(err);
+            articleViewElem.textContent = "Error loading article from server.";
+            setSaveStatus("Error", true);
+          })
+          .finally(function () {
+            refreshGraphColors();
+          });
+      }
+
+      function saveCurrentArticle() {
+        if (!activeTopicId || !editor) return;
+        const markdown = editor.getMarkdown();
+        articles[activeTopicId] = markdown;
+        setSaveStatus("Saving...", true);
+
+        fetchJSON("/api/article/" + encodeURIComponent(activeTopicId), {
+          method: "POST",
+          body: JSON.stringify({ markdown: markdown })
+        })
+          .then(function () {
+            renderMarkdown(markdown);
+            setSaveStatus("Saved on server", false);
+            exitEditMode();
+            scrollArticleTop();
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to save article: " + err.message);
+            setSaveStatus("Save failed", true);
+          });
+      }
+
+      function initGraph() {
+        Graph = new ForceGraph3D(graphElem, { controlType: "orbit" })
+          .graphData(mindmapData)
+          .nodeLabel(function (node) { return node.name; })
+          .nodeRelSize(6)
+          .nodeOpacity(0.9)
+          .backgroundColor("#020617")
+          .showNavInfo(false)
+          .linkOpacity(0.32)
+          .linkDirectionalParticles(2)
+          .linkDirectionalParticleSpeed(0.005)
+          .linkDirectionalParticleWidth(1.1)
+          .linkDirectionalParticleColor(function () { return "#38bdf8"; })
+          .nodeColor(function (node) {
+            const base = groupColors[node.group] || "#60a5fa";
+            if (node.id === activeTopicId) {
+              return "#f97316";
+            }
+            return base;
+          })
+          .onNodeClick(function (node) {
+            openTopic(node.id);
+            focusNodeCamera(node);
+          })
+          .onNodeHover(function (node) {
+            graphElem.style.cursor = node ? "pointer" : "default";
+          });
+
+        if (Graph && Graph.d3Force) {
+          const charge = Graph.d3Force("charge");
+          if (charge && typeof charge.strength === "function") {
+            charge.strength(-140);
+          }
+        }
+
+        if (Graph && Graph.controls && typeof Graph.controls === "function") {
+          const controls = Graph.controls();
+          if (controls) {
+            controls.autoRotate = orbitEnabled;
+            controls.autoRotateSpeed = 0.7;
+          }
+        }
+
+        function resize() {
+          if (!Graph) return;
+          const bounds = graphElem.getBoundingClientRect();
+          Graph.width(bounds.width);
+          Graph.height(bounds.height);
+        }
+
+        resize();
+        window.addEventListener("resize", resize);
+
+        setTimeout(function () {
+          const coreNode = getNodeById("core") || mindmapData.nodes[0];
+          if (coreNode) {
+            openTopic(coreNode.id);
+            focusNodeCamera(coreNode);
+          }
+        }, 300);
+      }
+
+      function searchTopic() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        if (!query) {
+          searchInput.focus();
+          return;
+        }
+
+        const match = mindmapData.nodes.find(function (node) {
+          return (
+            node.name.toLowerCase().includes(query) ||
+            node.id.toLowerCase().includes(query)
+          );
+        });
+
+        if (!match) {
+          alert("No topic found for: " + query);
+          return;
+        }
+
+        openTopic(match.id);
+        focusNodeCamera(match);
+      }
+
+      // -----------------------
+      // Button bindings
+      // -----------------------
+
+      btnEdit.addEventListener("click", function () {
+        enterEditMode();
+      });
+
+      btnSave.addEventListener("click", function () {
+        saveCurrentArticle();
+      });
+
+      btnNewTopic.addEventListener("click", function () {
+        let name = window.prompt("New topic title");
+        if (!name) return;
+        name = name.trim();
+        if (!name) return;
+
+        const markdown = "# " + name + "\n\nStart capturing this thought.";
+
+        const payload = {
+          name: name,
+          group: "idea",
+          parent_id: activeTopicId || "core",
+          markdown: markdown
+        };
+
+        setSaveStatus("Creating topic...", true);
+
+        fetchJSON("/api/topic", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            const topic = res.topic;
+            mindmapData.nodes.push(topic);
+
+            if (res.relation) {
+              mindmapData.links.push({
+                id: res.relation.id,
+                source: res.relation.source,
+                target: res.relation.target
+              });
+            }
+
+            if (Graph) {
+              Graph.graphData(mindmapData);
+            }
+
+            articles[topic.id] = markdown;
+            openTopic(topic.id);
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to create topic: " + err.message);
+          })
+          .finally(function () {
+            setSaveStatus("Ready", false);
+          });
+      });
+
+      btnLink.addEventListener("click", function () {
+        if (!activeTopicId) {
+          alert("Select a topic first.");
+          return;
+        }
+
+        const query = window.prompt("Link current topic to which other topic? Enter name or id");
+        if (!query) return;
+        const q = query.trim().toLowerCase();
+        if (!q) return;
+
+        let targetNode = mindmapData.nodes.find(function (node) {
+          return node.name.toLowerCase() === q || node.id.toLowerCase() === q;
+        });
+
+        if (!targetNode) {
+          targetNode = mindmapData.nodes.find(function (node) {
+            return node.name.toLowerCase().includes(q) || node.id.toLowerCase().includes(q);
+          });
+        }
+
+        if (!targetNode) {
+          alert("No matching topic found.");
+          return;
+        }
+
+        if (targetNode.id === activeTopicId) {
+          alert("Cannot link a topic to itself.");
+          return;
+        }
+
+        setSaveStatus("Linking...", true);
+
+        fetchJSON("/api/relation", {
+          method: "POST",
+          body: JSON.stringify({
+            source_id: activeTopicId,
+            target_id: targetNode.id
+          })
+        })
+          .then(function (res) {
+            if (res.relation) {
+              const rel = res.relation;
+              const already = mindmapData.links.some(function (link) {
+                return link.source === rel.source && link.target === rel.target;
+              });
+              if (!already) {
+                mindmapData.links.push({
+                  id: rel.id,
+                  source: rel.source,
+                  target: rel.target
+                });
+                if (Graph) {
+                  Graph.graphData(mindmapData);
+                }
+              }
+              updateRelationsUI();
+            }
+            if (res.status === "exists") {
+              alert("Relation already exists.");
+            }
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to create relation: " + err.message);
+          })
+          .finally(function () {
+            setSaveStatus("Ready", false);
+          });
+      });
+
+      btnSearch.addEventListener("click", function () {
+        searchTopic();
+      });
+
+      searchInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          searchTopic();
+        }
+      });
+
+      btnRandom.addEventListener("click", function () {
+        if (!mindmapData.nodes.length) return;
+        const randomNode = mindmapData.nodes[Math.floor(Math.random() * mindmapData.nodes.length)];
+        openTopic(randomNode.id);
+        focusNodeCamera(randomNode);
+      });
+
+      btnOrbit.addEventListener("click", function () {
+        orbitEnabled = !orbitEnabled;
+        if (Graph && Graph.controls && typeof Graph.controls === "function") {
+          const controls = Graph.controls();
+          if (controls) {
+            controls.autoRotate = orbitEnabled;
+          }
+        }
+        btnOrbit.textContent = orbitEnabled ? "Pause Orbit" : "Resume Orbit";
+      });
+
+      btnExport.addEventListener("click", function () {
+        fetchJSON("/api/export")
+          .then(function (payload) {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "tames-mindmap-export.json";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to export: " + err.message);
+          });
+      });
+
+      btnReset.addEventListener("click", function () {
+        const ok = window.confirm(
+          "Reset all topics and articles back to default and clear the database?"
+        );
+        if (!ok) return;
+
+        fetchJSON("/api/reset", {
+          method: "POST",
+          body: JSON.stringify({})
+        })
+          .then(function () {
+            location.reload();
+          })
+          .catch(function (err) {
+            console.error(err);
+            alert("Failed to reset: " + err.message);
+          });
+      });
+
+      // -----------------------
+      // Bootstrap
+      // -----------------------
+
+      function loadGraphFromServer() {
+        setSaveStatus("Loading graph...", true);
+        return fetchJSON("/api/graph")
+          .then(function (data) {
+            mindmapData = data || { nodes: [], links: [] };
+            setSaveStatus("Ready", false);
+          })
+          .catch(function (err) {
+            console.error(err);
+            setSaveStatus("Failed to load graph", true);
+            mindmapData = { nodes: [], links: [] };
+          });
+      }
+
+      (function bootstrap() {
+        loadGraphFromServer()
+          .then(function () {
+            if (!mindmapData.nodes.length) {
+              articleViewElem.textContent = "No topics found on server. You can create a new one.";
+            }
+            initGraph();
+          })
+          .catch(function (err) {
+            console.error("Bootstrap error", err);
+          });
+      })();
+    })();
+  </script>
+</body>
+</html>
